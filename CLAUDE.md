@@ -4,18 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Workspace Overview
 
-This directory is the **RobotLab project workspace** — a collection of 8 closely related Ruby gems that together form the RobotLab multi-robot LLM framework. Each subdirectory is an independent git repo with its own Gemfile, gemspec, tests, and `CLAUDE.md`.
+This directory is the **RobotLab project workspace** — 13 closely related Ruby gems that together form the RobotLab multi-robot LLM framework, plus the `robot_lab-experiment` Rails app and the independent `aia` CLI gem. Each subdirectory is an independent git repo with its own Gemfile, tests, and `CLAUDE.md`.
 
 | Repo | Purpose |
 |------|---------|
-| `robot_lab` | Core framework: robots, networks, MCP, memory |
+| `robot_lab` | Core framework: robots, networks, MCP, memory. Imposes no execution limitations of its own. |
+| `robot_lab-am` | Activity monitor — watches git/terminal/Claude Code session activity to infer intent for `robot_lab-to`. One-shot `am snapshot` plus continuous daemon (`am start\|stop\|status`, launchd via `am install`). Standalone: uses RubyLLM directly, no robot_lab dependency. |
 | `robot_lab-a2a` | Agent2Agent (A2A) protocol adapter over HTTP+SSE |
 | `robot_lab-audit` | SQLite-backed execution audit log via the Hook system |
+| `robot_lab-cyborg` | Human-in-the-network peer worker — a person participates in a network alongside robots |
+| `robot_lab-discovery` | Zeroconf/mDNS service discovery for robots and networks |
 | `robot_lab-document_store` | Vector embeddings & semantic search (fastembed + TF-IDF fallback) |
 | `robot_lab-durable` | Cross-session persistent learning |
 | `robot_lab-ractor` | CPU parallelism via Ractors |
 | `robot_lab-rails` | ActiveJob, generators, Turbo broadcasts for Rails apps |
+| `robot_lab-sandbox` | OS-level confinement (macOS Seatbelt) for skill scripts; opt-in, off unless required |
 | `robot_lab-to` | Autonomous overnight loop ("takeover") — iterates a robot toward an objective, committing each step |
+| `robot_lab-web` | Web console for driving robots (Sinatra + HTMX + SSE) |
+| `robot_lab-experiment` | Rails 8.1 app (not a gem): four-stage AI coding pipeline (planning → implementation → review → PR) built on robot_lab |
+| `aia` | AI Assistant CLI gem — independent, not part of the robot_lab family |
 
 When working inside a specific sub-repo, that sub-repo's `CLAUDE.md` takes precedence.
 
@@ -29,9 +36,15 @@ ruby -Ilib:test test/some_test.rb  # Single test (extension gems)
 bundle exec rake integration       # Integration tests only (robot_lab core)
 bundle exec rubocop                # Lint
 bundle exec rubocop -a             # Auto-fix lint
-bundle exec rake quality           # All gates: tests + coverage + rubocop + flog
+asgard quality                     # All *_check gates in parallel (tests + coverage,
+                                   #   rubocop, flog, flay, reek, fasterer, typos, ...)
 bin/console                        # IRB shell with gem loaded
 ```
+
+Quality gates and doc tasks are asgard's job (each gem's `.loki` imports the
+shared `madbomber/dev/*.loki` task files); Rakefiles keep only the test suite
+and bundler gem tasks that asgard delegates to. Some extension gems still
+carry a legacy `rake quality` — asgard is the canonical runner everywhere.
 
 Coverage thresholds enforced in CI: **95% line, 75% branch**. Flog gates: warn ≥20, fail ≥50 per method.
 
@@ -41,11 +54,15 @@ Coverage thresholds enforced in CI: **95% line, 75% branch**. Flog gates: warn �
 robot_lab  (core)
   ├── robot_lab-a2a             depends on robot_lab + simple_a2a
   ├── robot_lab-audit           depends on robot_lab + sqlite3
+  ├── robot_lab-cyborg          depends on robot_lab
+  ├── robot_lab-discovery       depends on robot_lab + zeroconf
   ├── robot_lab-document_store  depends on robot_lab
   ├── robot_lab-durable         depends on robot_lab
   ├── robot_lab-ractor          depends on robot_lab
   ├── robot_lab-rails           depends on robot_lab
-  └── robot_lab-to              depends on robot_lab + myway_config
+  ├── robot_lab-sandbox         depends on robot_lab
+  ├── robot_lab-to              depends on robot_lab + myway_config
+  └── robot_lab-web             depends on robot_lab + sinatra/phlex
 ```
 
 Extension gems register themselves at load time via `RobotLab.register_extension`. During cross-gem development, `Gemfile` in extension repos points to the local `robot_lab` path via `gem "robot_lab", path: "../robot_lab"`.
@@ -90,4 +107,5 @@ LLM API keys are passed as env vars per provider (e.g. `ANTHROPIC_API_KEY`, `OPE
 - **robot_lab-document_store**: `RobotLab::DocumentStore` — add documents, query by semantic similarity. Uses fastembed when available, falls back to TF-IDF cosine
 - **robot_lab-durable**: Persistence layer for robot memory and learned behaviors across sessions
 - **robot_lab-ractor**: `RobotLab::RactorPool` for CPU-parallel robot execution; configured via `ractor_pool_size` in RunConfig
+- **robot_lab-sandbox**: Installs `RobotLab::Sandbox::Executor` as `RobotLab::ScriptTool.executor` at load time, giving skill scripts OS-level confinement. On macOS, wraps script execution in a generated deny-by-default `sandbox-exec` (Seatbelt) profile derived from the intersection of a skill's declared `Capabilities` and a configured ceiling (`config.sandbox.*`); elsewhere it's a passthrough. Still opt-in via `config.sandbox.enabled` (default `false`) even once required — core itself has no sandboxing and runs scripts unconfined with no timeout unless this gem is loaded.
 - **robot_lab-to**: Autonomous loop ("takeover") harness. `RobotLab::To.run(objective, **opts)` or `robot-to` CLI. Per-iteration: fresh robot + `SubmitResultTool` → commit on success / `reset --hard` on failure. Cross-iteration memory via `notes.md` injected into each robot's system prompt. Run state in `.robot_lab_to/runs/<run_id>/`. Stop conditions: `max_iterations`, `max_tokens`, `max_consecutive_failures`, natural-language `stop_when`.

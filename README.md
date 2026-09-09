@@ -49,6 +49,14 @@ asgard clone
 | [robot_lab-ractor](https://github.com/MadBomber/robot_lab-ractor) | CPU-parallel robot execution via Ruby Ractors |
 | [robot_lab-rails](https://github.com/MadBomber/robot_lab-rails) | Rails integration — ActiveJob, generators, and Turbo Stream callbacks |
 
+## Contribute Your Own Loki Task Files
+
+Everything in this workspace's development workflow — quality gates, git helpers, doc builds, the gem release lifecycle — is driven by `asgard` tasks defined in plain-Ruby `.loki` files. They layer simply: each gem's `.loki` imports the project-level `repo_dev.loki`, which imports shared task files, and a task defined closer to the gem overrides the shared one.
+
+That layering is the invitation: if you've written a `.loki` file that automates something useful — a linter gate, a benchmark runner, a changelog generator, a deploy step — others can drop it into their own projects as easily as you did. Please share it! Open a pull request adding your task file (with a comment block up top explaining what it does and any tools it shells out to), or publish it in your own repo and open an issue here linking to it so it can be listed for others to find.
+
+Task files don't need to be polished — a small task that saves you three commands will save someone else three commands too.
+
 ## Why?
 
 Why didn't I just define these different plugins and other projects as git submodules instead of just cloning them within the working directory and putting them in the project's gitignore file?  I don't know.

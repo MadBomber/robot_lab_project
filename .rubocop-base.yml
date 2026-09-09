@@ -101,6 +101,12 @@ Naming/VariableNumber:
 Naming/RescuedExceptionsVariableName:
   Enabled: false
 
+# Archspec.rb is a required literal filename (like Rakefile/Gemfile) --
+# the archspec gem's CLI looks for that exact name, so it can't be snake_case.
+Naming/FileName:
+  Exclude:
+    - '**/Archspec.rb'
+
 # set_results and similar explicit setters are clear and conventional
 Naming/AccessorMethodName:
   Enabled: false
