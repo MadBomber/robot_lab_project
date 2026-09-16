@@ -21,6 +21,6 @@ class Tasks
 
   desc "aia [ARGS]", "Run aia/bin/aia with pass-through arguments (e.g. asgard aia --chat)"
   def aia(*args)
-    sh "BUNDLE_GEMFILE=aia/Gemfile.local aia/bin/aia #{args.join(' ')}"
+    sh "aia/bin/aia #{args.join(' ')}"
   end
 end
