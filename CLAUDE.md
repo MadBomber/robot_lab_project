@@ -23,6 +23,7 @@ This directory is the **RobotLab project workspace** — 13 closely related Ruby
 | `robot_lab-web` | Web console for driving robots (Sinatra + HTMX + SSE) |
 | `robot_lab-experiment` | Rails 8.1 app (not a gem): four-stage AI coding pipeline (planning → implementation → review → PR) built on robot_lab |
 | `aia` | AI Assistant CLI gem — independent, not part of the robot_lab family |
+| `robot_lab-tokenizer` | Fork of `ankane/tokenizers-ruby` (`MadBomber/robot_lab-tokenizer`), not a robot_lab gem. Its `ruby-4.1` branch is what `robot_lab`'s Gemfile uses on Ruby 4.1+, because the released `tokenizers` 0.7.0 does not build there. Remotes: `origin` = the fork, `upstream` = ankane. Drop it once a `tokenizers` release newer than 0.7.0 ships. |
 
 When working inside a specific sub-repo, that sub-repo's `CLAUDE.md` takes precedence.
 
